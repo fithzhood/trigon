@@ -1,0 +1,37 @@
+// node prove/tocchi.js — usa l'app coi tocchi e controlla cosa succede.
+const { chromium } = require('playwright-core');
+const http = require('http'), fs = require('fs'), path = require('path'), radice = path.join(__dirname, '..');
+const srv = http.createServer((q, r) => fs.readFile(path.join(radice, q.url.split('?')[0]), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' }[path.extname(q.url.split('?')[0])] || 'application/octet-stream' }); r.end(d); }));
+let male = 0; const vero = (c, m) => { console.log((c ? 'ok   ' : 'MALE ') + m); if (!c) male++; };
+srv.listen(0, async () => {
+  const b = await chromium.launch({ channel: 'chrome' }), cx = await b.newContext({ viewport: { width: 384, height: 832 }, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'] });
+  const p = await cx.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
+  await p.goto(`http://127.0.0.1:${srv.address().port}/trigon.html`); await p.waitForTimeout(200);
+  const t = async (...k) => { for (const x of k) await p.locator(`[data-tasto="${x}"]`).tap(); };
+  const c = k => p.locator(`.casella.${/^[abc]$/.test(k) ? 'lato' : 'ang'}-${k}`);
+  const leggi = k => c(k).getAttribute('aria-label'), avviso = () => p.locator('#avviso').textContent();
+  await t('5', '√3', 'avanti'); vero(/5√3/.test(await leggi('a')), 'a = 5√3: ' + await leggi('a'));
+  await t('5', 'avanti'); await c('gamma').tap(); await t('90°');
+  vero(await p.locator('.avanti').textContent() === 'Fatto', 'il tasto diventa Fatto');
+  await t('avanti'); vero((await leggi('c')).endsWith('10'), await leggi('c')); vero(/60/.test(await leggi('alpha')), await leggi('alpha'));
+  await c('c').tap(); await t('8'); vero((await avviso()).startsWith('a ha lasciato'), await avviso());
+  vero(/√39/.test(await leggi('a')), await leggi('a'));
+  await t('⌫'); vero(/5√3/.test(await leggi('a')) && (await leggi('c')).endsWith('10'), 'cancellando il quarto dato torna il primo: ' + await leggi('a'));
+  await t('avanti');
+  await p.locator('[data-segno=R]').tap(); await p.waitForTimeout(400); vero(await p.locator('#disegno circle:not(.tocco)').count() === 2, 'il raggio disegna il cerchio');
+  vero(await p.evaluate(() => window.__indietro()) && !(await p.evaluate(() => window.__indietro())), 'indietro chiude il cerchio, poi esce');
+  await p.locator('#copia').tap(); await p.waitForTimeout(100); console.log(await p.evaluate(() => navigator.clipboard.readText()));
+  await p.locator('[data-modo=decimali]').tap(); vero(/8,66/.test(await c('a').textContent()), 'decimali davanti');
+  await p.locator('[data-modo=radicali]').tap();
+  await p.reload(); await p.waitForTimeout(200); vero(/5√3/.test(await leggi('a')), 'riaperta, ritrova il triangolo');
+  await p.locator('#svuota').tap(); await p.locator('[data-campo=beta]').tap(); await t('π', '/', '4', 'avanti'); await p.locator('[data-campo=alpha]').tap(); await t('30°');
+  vero(/105/.test(await leggi('gamma')), 'due angoli danno il terzo: ' + await leggi('gamma') + ' — ' + await avviso());
+  await c('a').tap(); await t('√', '/', '2'); vero(true, 'a meta: ' + await avviso()); await c('b').tap(); vero(/non è completo/.test(await avviso()), await avviso());
+  await c('a').tap(); await t('⌫', '⌫', '⌫', '2', 'avanti'); vero(/2√2/.test(await leggi('b')), await leggi('b')); vero(/√6\+√2/.test(await leggi('c')), await leggi('c'));
+  await p.keyboard.press('Tab'); await c('gamma').tap(); await t('4', '5', '°', '3', '0', '′'); vero(/bastano/.test(await avviso()) , await avviso());
+  await p.locator('#svuota').tap(); await t('1'); await c('b').tap(); await t('√3'); await c('alpha').tap(); await t('30°', 'avanti');
+  vero((await leggi('c')).endsWith('2'), 'prima: ' + await leggi('c')); await p.locator('[data-sol="1"]').tap(); vero((await leggi('c')).endsWith(' 1'), 'seconda: ' + await leggi('c') + ', ' + await leggi('beta'));
+  const r = await p.locator('[data-tasto="⌫"]').count(); await c('b').tap(); const q = await p.locator('[data-tasto="⌫"]').boundingBox();
+  await p.mouse.move(q.x + 9, q.y + 9); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up(); vero(/vuoto/.test(await leggi('b')), 'Cancella tenuto premuto svuota');
+  vero(!err.length, 'console pulita ' + err.join()); await b.close(); srv.close(); process.exitCode = male ? 1 : 0;
+});
