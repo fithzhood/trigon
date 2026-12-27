@@ -21,6 +21,10 @@ srv.listen(0, async () => {
   await p.locator('[data-segno=R]').tap(); await p.waitForTimeout(400); vero(await p.locator('#disegno circle:not(.tocco)').count() === 2, 'il raggio disegna il cerchio');
   vero(await p.evaluate(() => window.__indietro()) && !(await p.evaluate(() => window.__indietro())), 'indietro chiude il cerchio, poi esce');
   await p.locator('#copia').tap(); await p.waitForTimeout(100); console.log(await p.evaluate(() => navigator.clipboard.readText()));
+  const sfondo = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor), giorno = await sfondo();
+  await p.locator('#tema').tap(); const buio = await sfondo(); await p.reload(); await p.waitForTimeout(200);
+  vero(buio !== giorno && await sfondo() === buio, 'il tema scuro si accende e resta: ' + buio);
+  await p.locator('#tema').tap(); vero(await sfondo() === giorno && await p.evaluate(() => localStorage.getItem('trigon-tema')) === null, 'tornando chiaro segue di nuovo il telefono');
   await p.locator('[data-modo=decimali]').tap(); vero(/8,66/.test(await c('a').textContent()), 'decimali davanti');
   await p.locator('[data-modo=radicali]').tap();
   await p.reload(); await p.waitForTimeout(200); vero(/5√3/.test(await leggi('a')), 'riaperta, ritrova il triangolo');
@@ -33,5 +37,9 @@ srv.listen(0, async () => {
   vero((await leggi('c')).endsWith('2'), 'prima: ' + await leggi('c')); await p.locator('[data-sol="1"]').tap(); vero((await leggi('c')).endsWith(' 1'), 'seconda: ' + await leggi('c') + ', ' + await leggi('beta'));
   const r = await p.locator('[data-tasto="⌫"]').count(); await c('b').tap(); const q = await p.locator('[data-tasto="⌫"]').boundingBox();
   await p.mouse.move(q.x + 9, q.y + 9); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up(); vero(/vuoto/.test(await leggi('b')), 'Cancella tenuto premuto svuota');
+  await p.locator('#svuota').tap(); await t('√', '2', '7');
+  vero(/3√3|=33/.test((await c('a').locator('.secondo').innerText()).replace(/\s/g, '')) || /3\\sqrt/.test(await c('a').locator('.secondo').innerHTML()), 'mentre scrivo √27 vedo già il risultato: ' + (await c('a').locator('.secondo').textContent()));
+  await t('avanti'); vero(/3√3/.test(await leggi('a')) && await c('a').locator('.primo').evaluate(x => !x.textContent.includes('27')), 'uscendo dalla casella √27 diventa 3√3: ' + await leggi('a'));
+  await c('a').tap(); await t('⌫'); await t('8'); await c('b').tap(); vero(/2√7/.test(await leggi('a')), 'si corregge come era scritto: √28, ' + await leggi('a'));
   vero(!err.length, 'console pulita ' + err.join()); await b.close(); srv.close(); process.exitCode = male ? 1 : 0;
 });

@@ -13,7 +13,12 @@
     x.append(...figli);
     return x;
   };
-  const tex = t => katex.renderToString(t, { throwOnError: false, output: 'html' });
+  const tex = t => katex.renderToString(t, { throwOnError: false, output: 'html', minRuleThickness: .055, strict: false, trust: c => c.command === '\\htmlClass' });
+
+  /* La grandezza dei caratteri scelta nel telefono. Nell'APK l'ingrandimento automatico è spento, perché
+     gonfia le cifre e non gli spazi (la barra delle radici finiva sopra i numeri): qui si scala tutto insieme. */
+  const SCALA = Math.min(1.5, Math.max(.85, +window.TrigonTelefono?.scala() || 1));
+  document.documentElement.style.fontSize = 16 * SCALA + 'px';
 
   /* ---------- stato ---------- */
   const stato = { testi: {}, ordine: [], modo: 'radicali', scelto: 'a', sol: 0, scheda: 'misure', segno: null };
@@ -105,8 +110,10 @@
       b.classList.toggle('rotto', !!letto?.rotto && !scelto);
       let su = '', giu = '';
       if (scelto && testo) {
-        primo.replaceChildren(testo.replace(/-/g, '−'), el('span', { class: 'cursore' }));
-        if (letto && !letto.rotto && /[√/()π′+−·]/.test(testo)) giu = eLato(k) ? '\\approx ' + T.dec(letto.n) : T.dec(letto.n, 2) + '^\\circ';
+        const formula = (eLato(k) || testo.includes('π')) && T.bozza(testo);
+        if (formula) primo.innerHTML = tex(formula);
+        else primo.replaceChildren(testo.replace(/-/g, '−'), el('span', { class: 'cursore' }));
+        if (letto && !letto.rotto && /[√/()π′+−·]/.test(testo)) giu = eLato(k) ? (letto.tex === letto.scritto ? '' : `=${letto.tex}`) + '\\approx ' + T.dec(letto.n) : T.dec(letto.n, 2) + '^\\circ';
       } else {
         if (testo && letto.rotto) su = null;
         else if (testo) [su, giu] = eLato(k) ? scriviLunghezza(letto, letto.tex) : scriviAngolo(letto, letto);
@@ -117,7 +124,7 @@
       }
       secondo.innerHTML = giu ? tex(giu) : '';
       const nome = (eLato(k) ? 'Lato ' : 'Angolo ') + LETT[k];
-      b.setAttribute('aria-label', `${nome}: ${testo || (trovato ? parlato(k, trovato) : 'vuoto')}`);
+      b.setAttribute('aria-label', `${nome}: ${(letto?.tex !== letto?.scritto && eLato(k) && !letto.rotto ? testoLunghezza(letto) : testo) || (trovato ? parlato(k, trovato) : 'vuoto')}`);
       b.setAttribute('aria-pressed', scelto);
       const v = b.querySelector('.valore');
       primo.style.zoom = secondo.style.zoom = '';
@@ -159,8 +166,8 @@
       $('tastiera').replaceChildren(...TASTI[tipo].map(t => {
         const pronto = /^\d\d°$|^√\d/.test(t);
         const b = el('button', { type: 'button', 'aria-label': DETTO[t] || false, class: t === 'avanti' ? 'avanti' : pronto ? 'pronto' : /\d/.test(t) ? (t === '0' ? 'largo' : '') : 'op' });
-        if (t === '⌫') b.innerHTML = CANC; else b.textContent = t === '/' ? '⁄' : t;
-        if (t === '/') b.innerHTML = tex('\\frac{\\square}{\\square}');
+        const formula = { '√': '\\sqrt{\\square}', '/': '\\frac{\\square}{\\square}', '√2': '\\sqrt2', '√3': '\\sqrt3' }[t];
+        if (t === '⌫') b.innerHTML = CANC; else if (formula) b.innerHTML = tex(formula); else b.textContent = t;
         b.dataset.tasto = t;
         return b;
       }));
@@ -385,9 +392,19 @@
     if (G?.a) punti.push(G.a);
     const xs = punti.map(p => p.x), ys = punti.map(p => p.y);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const su = S ? 56 : 40, giu = $('avviso').textContent ? $('avviso').offsetHeight + 40 : 36, lat = 38;
-    const k = Math.min((W - 2 * lat) / (x1 - x0 || 1), Math.max(40, H - su - giu) / (y1 - y0 || 1));
-    const ox = W / 2 - k * (x0 + x1) / 2, oy = su + (H - su - giu) / 2 - k * (y0 + y1) / 2;
+    let su = S ? 64 : 40;
+    const giu = $('avviso').textContent ? $('avviso').offsetHeight + 40 : 36, lat = 38;
+    const scala = () => Math.min((W - 2 * lat) / (x1 - x0 || 1), Math.max(40, H - su - giu) / (y1 - y0 || 1));
+    let k = scala(), ox = W / 2 - k * (x0 + x1) / 2;
+    const alto = () => su + (H - su - giu) / 2 - k * (y0 + y1) / 2;
+    // la lettera in cima non deve finire sul nome del triangolo: la figura si sposta a destra, o se non c'è posto più in basso
+    const tipo = $('tipo'), fine = tipo.offsetLeft + tipo.offsetWidth + 24, sotto = tipo.offsetTop + tipo.offsetHeight + 34;
+    const manca = fine - (ox + k * P.C.x);
+    if (tipo.textContent && manca > 0 && alto() + k * P.C.y < sotto) {
+      if (ox + k * x1 + manca <= W - lat) ox += manca;
+      else { su = Math.max(su, sotto); k = scala(); ox = W / 2 - k * (x0 + x1) / 2; }
+    }
+    const oy = alto();
     const f = p => pu(ox + k * p.x, oy + k * p.y);
     const scena = {
       P: { A: f(P.A), B: f(P.B), C: f(P.C) }, S: S && { A: f(S.A), B: f(S.B), C: f(S.C) },
@@ -474,7 +491,7 @@
     for (const v of voci) {
       const x = Math.max(12, Math.min(W - 12, v.p.x)), y = Math.max(12, Math.min(H - 12, v.p.y));
       const g = n('g', { opacity: spento });
-      const tx = n('text', { x, y, fill: COL[v.k], 'font-size': scelto === v.k ? 27 : 23 });
+      const tx = n('text', { x, y, fill: COL[v.k], 'font-size': (scelto === v.k ? 27 : 23) * Math.sqrt(SCALA) });
       tx.textContent = LETT[v.k];
       const c = n('circle', { cx: x, cy: y, r: 23, class: 'tocco', 'data-campo': v.k });
       g.append(tx, c); out.push(g);
@@ -508,6 +525,25 @@
     Object.assign(stato, { testi: {}, ordine: [], scelto: 'a', sol: 0, segno: null });
     tolto = null; nota = ''; salva(); aggiorna();
   });
+  /* tema: quello del telefono finché non si tocca il pulsante */
+  const LUNA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
+  const SOLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>';
+  const html = document.documentElement, notte = matchMedia('(prefers-color-scheme: dark)');
+  function vesti(t) {
+    html.dataset.tema = t;
+    $('tema').innerHTML = t === 'scuro' ? SOLE : LUNA;
+    $('tema').setAttribute('aria-label', t === 'scuro' ? 'Passa al tema chiaro' : 'Passa al tema scuro');
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(html).getPropertyValue('--carta').trim();
+  }
+  $('tema').addEventListener('click', () => {
+    const t = html.dataset.tema === 'scuro' ? 'chiaro' : 'scuro';
+    // se coincide con quello del telefono si torna a seguirlo
+    try { t === (notte.matches ? 'scuro' : 'chiaro') ? localStorage.removeItem('trigon-tema') : localStorage.setItem('trigon-tema', t); } catch (_) {}
+    vesti(t);
+  });
+  notte.addEventListener('change', () => { let t = null; try { t = localStorage.getItem('trigon-tema'); } catch (_) {} if (!t) vesti(notte.matches ? 'scuro' : 'chiaro'); });
+  vesti(html.dataset.tema);
+
   /** Tasto indietro dell'APK: true se qui c'era qualcosa da chiudere. */
   window.__indietro = () => {
     if (visto.t && stato.scelto) { scegli(null); return true; }

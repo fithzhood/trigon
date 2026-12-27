@@ -35,6 +35,26 @@ caso({ a: '√6+√2', b: 4, c: '√6−√2' }, { beta: '90°', alpha: '75°', 
 caso({ a: 5, b: 7, gamma: '37' }, { alpha: '~45.0215°' });
 caso({ a: '√2/2', b: '1/2', gamma: 'π/4' }, { c: '1/2', alpha: '90°' });
 caso({ a: 1, b: 1, gamma: '22°30′' }, { alpha: '78.75°' });
+// un dato con la radice si mostra sempre semplificato
+for (const [scritto, atteso] of Object.entries({ '√27': '3\\sqrt{3}', '√8': '2\\sqrt{2}', '2√12': '4\\sqrt{3}', '√27/2': '\\frac{3\\sqrt{3}}{2}', '10/√2': '5\\sqrt{2}', '√16': '4', '√(3/4)': '\\frac{\\sqrt{3}}{2}', '√100008': '6\\sqrt{2778}', '1,5√8': '3\\sqrt{2}', '5√3': '5\\sqrt{3}', '3/6': '\\frac{3}{6}' })) {
+  const x = T.leggiLato(scritto).tex;
+  if (x === atteso) ok++; else { male++; console.log('MALE', scritto, '=', x, 'atteso', atteso); }
+}
+/** Le radici di un intero che contengono ancora un quadrato. */
+const daPortareFuori = s => [...s.matchAll(/(?:√|\\sqrt\{)(\d+)(?![\d^])/g)].filter(([x, n], i, tutte) => {
+  const dopo = s.slice(tutte[i].index + x.length)[0];
+  if (x[0] !== '√' && dopo !== '}') return false;
+  for (let k = 2; k * k <= +n; k++) if (+n % (k * k) === 0) return true;
+}).map(x => x[0]);
+if (daPortareFuori('√27+√2').length === 1 && daPortareFuori('\\sqrt{12}').length === 1) ok++; else { male++; console.log('MALE il controllo non vede √27'); }
+for (const o of [{ a: '√27', b: '√12', c: '√48' }, { a: '√27', b: '√12', gamma: 60 }, { a: '√27', b: '√27', gamma: 90 }, { c: '√27', alpha: 30, gamma: 90 }, { a: '√12', b: '√27', alpha: 30 }, { a: '√27', beta: 45, gamma: 75 }]) {
+  for (const t of T.risolvi(dati(o)).soluzioni || []) controllaRadici(t, o);
+}
+function controllaRadici(t, o) {
+  const m = T.misure(t), scritte = [...t.passi.flatMap(p => p.m), ...[...LATI.map(x => t[x]), ...Object.values(m)].filter(v => v.e).flatMap(v => [T.eTex(v.e), T.eTesto(v.e)])];
+  const resta = scritte.flatMap(daPortareFuori);
+  if (resta.length) { male++; console.log('RADICE', JSON.stringify(o), resta.join(' ')); } else ok++;
+}
 // a caso, dai lati veri: ogni terna di dati deve ritrovare il triangolo di partenza
 const rnd = (a, b) => a + Math.random() * (b - a), belli = [15, 30, 45, 60, 75, 90, 105, 120, 135, 36, 18, 22.5, 54];
 let esatti = 0, tot = 0;
@@ -52,6 +72,7 @@ for (let i = 0; i < 2000; i++) {
   const j = r.soluzioni.findIndex(vic);
   if (j < 0) { male++; console.log('DIVERSO', scelta, A, B2, r.soluzioni.map(t => k.map(x => t[x].n))); continue; }
   for (const t of r.soluzioni) {
+    controllaRadici(t, scelta);
     const m = T.misure(t); peggio = Math.max(peggio, performance.now() - t1);
     const s = (t.a.n + t.b.n + t.c.n) / 2, er = Math.sqrt(Math.max(0, s * (s - t.a.n) * (s - t.b.n) * (s - t.c.n)));
     if (Math.abs(er - m.area.n) > 1e-3 * er + 1e-6) { male++; console.log('AREA', er, m.area.n); }

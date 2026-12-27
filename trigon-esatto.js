@@ -335,9 +335,11 @@
   }
   class Sintassi extends Error {}
   /** Espressione con + − · / √ ( ) π. Ritorna {n, e, tex, pi}. */
+  const CURSORE = '\\htmlClass{cursore-tex}{\\rule[-0.14em]{0.075em}{0.92em}}';
   function espressione(testo) {
     const t = testo.replace(/\s/g, '').replace(/\./g, ',').replace(/-/g, '−').replace(/[*×]/g, '·').replace(/:/g, '/');
     let i = 0, pi = 0;
+    const cursore = () => (t[i] === '‸' ? (i++, CURSORE) : '');
     const errore = () => { throw new Sintassi(); };
     const op = (a, b, fn, fe) => ({ n: fn(a.n, b.n), e: a.e && b.e ? prova(() => fe(a.e, b.e)) : null });
     function somma() {
@@ -353,11 +355,12 @@
     function prodotto() {
       let v = fattore();
       for (;;) {
+        if (t[i] === '‸') { v = { ...v, tex: v.tex + cursore(), nudo: null }; continue; }
         if (t[i] === '/') {
           i++;
           const w = fattore();
           v = { ...op(v, w, (a, b) => a / b, eDiv), tex: `\\frac{${v.nudo || v.tex}}{${w.nudo || w.tex}}` };
-        } else if (t[i] === '·' || (i < t.length && /[\d√(π]/.test(t[i]))) {
+        } else if (t[i] === '·' || (i < t.length && /[\d√(π□]/.test(t[i]))) {
           const punto = t[i] === '·';
           if (punto) i++;
           const cifra = /\d/.test(t[i] || '');
@@ -371,8 +374,10 @@
       if (/\d/.test(m)) {
         i += m.length;
         const x = qDec(m);
-        return { n: qNum(x), e: eS(sQ(x)), tex: m.replace(',', '{,}') };
+        return { n: qNum(x), e: eS(sQ(x)), tex: m.replace(',', '{,}') + cursore() };
       }
+      // posto ancora vuoto, solo mentre si scrive
+      if (t[i] === '□') { i++; return { n: 1, e: eI(1), tex: CURSORE + '\\square' }; }
       if (t[i] === 'π') { i++; pi++; return { n: 1, e: eI(1), tex: '\\pi' }; }
       if (t[i] === '√') {
         i++;
@@ -384,14 +389,23 @@
         i++;
         const w = somma();
         // la parentesi ancora aperta in fondo si chiude da sola
-        if (t[i] === ')') i++; else if (i < t.length) errore();
-        return { n: w.n, e: w.e, tex: `\\left(${w.tex}\\right)`, nudo: w.tex };
+        const chiusa = t[i] === ')';
+        if (chiusa) i++; else if (i < t.length) errore();
+        return { n: w.n, e: w.e, tex: `\\left(${w.tex}\\right${chiusa ? ')' : '.'}`, nudo: w.tex };
       }
       return errore();
     }
     const v = somma();
     if (i < t.length || !Number.isFinite(v.n)) errore();
     return { ...v, pi, decimale: t.includes(',') };
+  }
+  /** La formula com'è mentre la si scrive, col cursore e un riquadro dove manca qualcosa; null se non si lascia comporre. */
+  function bozza(testo) {
+    for (const coda of ['‸', '□']) {
+      try { return espressione(testo + coda).tex; }
+      catch (x) { if (!(x instanceof Sintassi || x instanceof Inesatto)) throw x; }
+    }
+    return null;
   }
   const eQuadrabile = x => (x.r.length ? no() : x.p);
 
@@ -402,7 +416,9 @@
     if (v.pi) return { rotto: true };
     if (!(v.n > 0)) return { rotto: true, motivo: 'Un lato deve essere maggiore di zero.' };
     if (v.n > 1e9 || v.n < 1e-6) return { rotto: true, motivo: 'Lato fuori misura: usa valori fra 0,000001 e un miliardo.' };
-    return { n: v.n, e: v.e, tex: v.tex, decimale: v.decimale };
+    // con una radice di mezzo il dato si mostra semplificato: √27 diventa 3√3
+    const corto = testo.includes('√') && v.e && prova(() => (eTesto(v.e, v.decimale).length <= 20 ? eTex(v.e, v.decimale) : null));
+    return { n: v.n, e: v.e, scritto: v.tex, tex: corto || v.tex, decimale: v.decimale };
   }
   function leggiAngolo(testo) {
     if (!testo) return null;
@@ -696,7 +712,7 @@
   }
 
   radice.Trigon = {
-    leggiLato, leggiAngolo, risolvi, misure, tipo, eTex, eTesto, eNum, pulito, finito, qNum, q, dec, prova,
+    leggiLato, leggiAngolo, bozza, risolvi, misure, tipo, eTex, eTesto, eNum, pulito, finito, qNum, q, dec, prova,
     LATI, ANG, opp, SIM, LETT, _: { sRad, s, sNum, eRad, eS, cosE, sinE, sInv, sPer, sUg, S1 }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

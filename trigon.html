@@ -4,14 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#EDF1F5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#151B23" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#EDF1F5">
+<script>
+// prima del primo disegno, per non lampeggiare: la scelta fatta nell'app, altrimenti il tema del telefono
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('trigon-tema'); } catch (e) {}
+  document.documentElement.dataset.tema = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'scuro' : 'chiaro');
+})();
+</script>
 <meta name="description" content="Risolve un triangolo da tre dati, con i risultati in forma radicale e i passaggi.">
 <title>Trigon</title>
 <link rel="icon" type="image/png" href="icona/trigon-192.png">
 <link rel="apple-touch-icon" href="icona/trigon-192.png">
 <link rel="stylesheet" href="lib/katex/katex.min.css">
-<link rel="stylesheet" href="trigon.css?v=2">
+<link rel="stylesheet" href="trigon.css?v=5">
 </head>
 <body>
 <div id="app">
@@ -21,6 +28,7 @@
       <button type="button" data-modo="radicali" aria-label="Prima i radicali">√</button>
       <button type="button" data-modo="decimali" aria-label="Prima i decimali">0,0</button>
     </div>
+    <button type="button" id="tema"></button>
     <button type="button" id="svuota">Svuota</button>
   </header>
 
@@ -50,7 +58,7 @@
   </section>
 </div>
 <script src="lib/katex/katex.min.js"></script>
-<script src="trigon-esatto.js?v=2"></script>
-<script src="trigon.js?v=2"></script>
+<script src="trigon-esatto.js?v=5"></script>
+<script src="trigon.js?v=5"></script>
 </body>
 </html>

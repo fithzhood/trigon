@@ -1,24 +1,23 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --carta: #EDF1F5; --foglio: #FFFFFF; --tasto: #FFFFFF; --tasto2: #DCE3EA;
   --inchiostro: #17202B; --grafite: #566273; --riga: #C9D2DC;
   --rosso: #C81E1E; --verde: #0A7F38; --blu: #1B57D6;
   --su-inchiostro: #FFFFFF;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --carta: #151B23; --foglio: #26303C; --tasto: #26303C; --tasto2: #1D2630;
-    --inchiostro: #E8EDF3; --grafite: #9DAABA; --riga: #36424F;
-    --rosso: #FF7168; --verde: #41CC78; --blu: #78A6FF;
-    --su-inchiostro: #151B23;
-  }
+:root[data-tema="scuro"] {
+  color-scheme: dark;
+  --carta: #151B23; --foglio: #26303C; --tasto: #26303C; --tasto2: #1D2630;
+  --inchiostro: #E8EDF3; --grafite: #9DAABA; --riga: #36424F;
+  --rosso: #FF7168; --verde: #41CC78; --blu: #78A6FF;
+  --su-inchiostro: #151B23;
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body {
   background: var(--carta); color: var(--inchiostro);
-  font: 15px/1.35 system-ui, Roboto, "Segoe UI", sans-serif;
+  font: 0.9375rem/1.35 system-ui, Roboto, "Segoe UI", sans-serif;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
@@ -33,13 +32,16 @@ button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px
 }
 
 /* testata */
-header { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-left: 4px; }
-h1 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin-right: auto; }
-#versione { font-size: 10px; font-weight: 400; color: var(--grafite); opacity: .6; margin-left: 6px; letter-spacing: 0; }
+header { display: flex; align-items: center; gap: 4px; min-height: 48px; padding-left: 4px; }
+h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; margin-right: auto; }
+#versione { font-size: 0.625rem; font-weight: 400; color: var(--grafite); opacity: .6; margin-left: 6px; letter-spacing: 0; }
 .scambio { display: flex; background: var(--tasto2); border-radius: 10px; }
-.scambio button { min-width: 48px; height: 44px; border-radius: 10px; font: 17px KaTeX_Main, serif; color: var(--grafite); }
+.scambio button { min-width: 48px; height: 44px; border-radius: 10px; font: 1.0625rem KaTeX_Main, serif; color: var(--grafite); }
 .scambio button[aria-pressed="true"] { background: var(--inchiostro); color: var(--su-inchiostro); }
-#svuota { height: 44px; padding: 0 12px; border-radius: 10px; font-weight: 600; }
+#tema { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; }
+#tema svg { width: 22px; height: 22px; }
+#tema:active { background: var(--tasto2); }
+#svuota { height: 44px; padding: 0 8px; border-radius: 10px; font-weight: 600; }
 #svuota:active { background: var(--tasto2); }
 
 /* figura */
@@ -62,19 +64,23 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin-right: au
   display: flex; align-items: center; gap: 8px; height: max(54px, 3.4em); min-width: 0; padding: 0 10px;
   border-radius: 10px; text-align: left; position: relative;
 }
-.casella .nome { font: italic 25px KaTeX_Math, KaTeX_Main, serif; color: var(--k); width: 20px; flex: none; }
+.casella .nome { font: italic 1.5625rem KaTeX_Math, KaTeX_Main, serif; color: var(--k); width: 20px; flex: none; }
 .casella .valore { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; overflow: hidden; height: 100%; }
-.casella .primo { font-size: 21px; font-family: KaTeX_Main, serif; }
-.casella .secondo { font-size: 14px; font-family: KaTeX_Main, serif; color: var(--grafite); }
+.casella .primo { font-size: 1.3125rem; font-family: KaTeX_Main, serif; }
+.casella .secondo { font-size: 0.875rem; font-family: KaTeX_Main, serif; color: var(--grafite); }
 .casella .impila { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
 .casella .impila > * { line-height: 1.15; }
-.casella .impila .primo { font-size: 19px; }
-.casella .impila .secondo { font-size: 13px; }
+.casella .impila .primo { font-size: 1.1875rem; }
+.casella .impila .secondo { font-size: 0.8125rem; }
 .casella.ricavato .primo { color: var(--k); }
 .casella.dato, .casella.scelta { background: var(--foglio); }
 .casella.vuota:not(.scelta) { box-shadow: inset 0 0 0 1px var(--riga); }
 .casella.scelta { box-shadow: inset 0 0 0 2px var(--k); }
 .casella.rotto .primo { text-decoration: underline wavy var(--grafite) 1px; text-underline-offset: 5px; }
+/* il cursore dentro le formule: una riga alta quanto le cifre, là dove andrà la prossima */
+.cursore-tex { color: var(--k); animation: batte 1.1s steps(1) infinite; }
+.scrive .cursore-tex { animation: none; }
+.casella.scelta .amsrm { color: var(--grafite); }
 .cursore { display: inline-block; width: 2px; height: 1.15em; background: var(--k); vertical-align: -.2em; margin-left: 1px; animation: batte 1.1s steps(1) infinite; }
 .scrive .cursore { animation: none; }
 @keyframes batte { 50% { opacity: 0; } }
@@ -82,13 +88,14 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin-right: au
 /* metà di sotto: tastiera e risultati occupano lo stesso spazio */
 #sotto { height: clamp(212px, 35dvh, 300px); min-height: 0; }
 #tastiera { height: 100%; display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(4, 1fr); gap: 5px; }
-#tastiera button { border-radius: 9px; background: var(--tasto); font: 22px KaTeX_Main, serif; min-width: 0; }
+#tastiera button { border-radius: 9px; background: var(--tasto); font: 1.375rem KaTeX_Main, serif; min-width: 0; }
 #tastiera button.op { background: var(--tasto2); }
-#tastiera button.pronto { background: var(--tasto2); font-size: 18px; }
+#tastiera .amsrm { color: var(--grafite); }
+#tastiera button.pronto { background: var(--tasto2); font-size: 1.25rem; }
 #tastiera button.largo { grid-column: span 2; }
-#tastiera button.avanti { grid-column: span 2; background: var(--inchiostro); color: var(--su-inchiostro); font: 600 17px system-ui, Roboto, sans-serif; }
+#tastiera button.avanti { grid-column: span 2; background: var(--inchiostro); color: var(--su-inchiostro); font: 600 1.0625rem system-ui, Roboto, sans-serif; }
 #tastiera button:active { transform: scale(.95); filter: brightness(.9); }
-#tastiera svg { width: 26px; height: 26px; vertical-align: middle; }
+#tastiera [data-tasto="⌫"] svg { width: 26px; height: 26px; vertical-align: middle; }
 
 #risultati { height: 100%; display: flex; flex-direction: column; }
 .schede { display: flex; gap: 4px; border-bottom: 1px solid var(--riga); flex: none; }
@@ -99,20 +106,20 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin-right: au
 
 .gruppo { display: grid; gap: 4px; margin-bottom: 8px; }
 .gruppo.due { grid-template-columns: 1fr 1fr; } .gruppo.tre { grid-template-columns: repeat(3, 1fr); }
-.gruppo h2 { grid-column: 1 / -1; font-size: 13px; font-weight: 600; color: var(--grafite); padding: 4px 6px 0; }
+.gruppo h2 { grid-column: 1 / -1; font-size: 0.8125rem; font-weight: 600; color: var(--grafite); padding: 4px 6px 0; }
 .misura { min-width: 0; min-height: 48px; padding: 5px 6px; border-radius: 9px; text-align: left; display: flex; flex-direction: column; justify-content: flex-start; }
-.misura .che { display: block; font-size: 13px; color: var(--grafite); }
+.misura .che { display: block; font-size: 0.8125rem; color: var(--grafite); }
 .misura .che .katex { font-size: 1.15em; }
 .misura .quanto { display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; min-height: 34px; padding: 4px 0; font-family: KaTeX_Main, serif; }
-.misura .primo { font-size: 19px; } .misura .secondo { font-size: 13px; color: var(--grafite); }
+.misura .primo { font-size: 1.1875rem; } .misura .secondo { font-size: 0.8125rem; color: var(--grafite); }
 .tre .quanto { flex-direction: column; align-items: flex-start; gap: 1px; }
 .misura[aria-pressed="true"] { background: var(--foglio); box-shadow: inset 0 0 0 2px var(--inchiostro); }
 button.misura:active { background: var(--tasto2); }
 
 .passo { padding: 4px 6px 12px; }
-.passo h2 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-.passo p { color: var(--grafite); font-size: 14px; }
-.riga { overflow: hidden; padding: 6px 0; font-size: 17px; }
+.passo h2 { font-size: 0.875rem; font-weight: 600; margin-bottom: 4px; }
+.passo p { color: var(--grafite); font-size: 0.875rem; }
+.riga { overflow: hidden; padding: 6px 0; font-size: 1.0625rem; }
 .riga .base { margin-block: 3px; }
 
 @media (max-height: 620px) {
@@ -126,4 +133,4 @@ button.misura:active { background: var(--tasto2); }
   #figura { grid-row: 2 / 4; }
   #sotto { height: auto; } #tastiera { height: min(100%, 330px); }
 }
-@media (prefers-reduced-motion: reduce) { .cursore { animation: none; } #tastiera button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cursore, .cursore-tex { animation: none; } #tastiera button:active { transform: none; } }
