@@ -17,7 +17,7 @@ srv.listen(0, async () => {
   await c('c').tap(); await t('8'); vero((await avviso()).startsWith('a ha lasciato'), await avviso());
   vero(/√39/.test(await leggi('a')), await leggi('a'));
   await t('⌫'); vero(/5√3/.test(await leggi('a')) && (await leggi('c')).endsWith('10'), 'cancellando il quarto dato torna il primo: ' + await leggi('a'));
-  await t('avanti');
+  await t('avanti'); await p.waitForTimeout(400); vero(await p.locator('.misura[aria-pressed=true]').count() === 0, 'Fatto non tocca le misure che compaiono sotto');
   await p.locator('[data-segno=R]').tap(); await p.waitForTimeout(400); vero(await p.locator('#disegno circle:not(.tocco)').count() === 2, 'il raggio disegna il cerchio');
   vero(await p.evaluate(() => window.__indietro()) && !(await p.evaluate(() => window.__indietro())), 'indietro chiude il cerchio, poi esce');
   await p.locator('#copia').tap(); await p.waitForTimeout(100); console.log(await p.evaluate(() => navigator.clipboard.readText()));

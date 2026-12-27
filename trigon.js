@@ -173,11 +173,16 @@
     const b = ev.target.closest('button');
     if (!b) return;
     ev.preventDefault();
+    // «Fatto» toglie la tastiera: se scattasse già qui, il clic che segue cadrebbe su ciò che compare sotto il dito
+    if (b.dataset.tasto === 'avanti') return;
     premi(b.dataset.tasto);
     // tenendo premuto Cancella si svuota la casella
     if (b.dataset.tasto === '⌫') tenuto = setTimeout(() => { if (stato.scelto && stato.testi[stato.scelto]) scrivi(''); }, 550);
   });
-  $('tastiera').addEventListener('click', ev => { if (ev.detail === 0) { const b = ev.target.closest('button'); if (b) premi(b.dataset.tasto); } });
+  $('tastiera').addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (b && (ev.detail === 0 || b.dataset.tasto === 'avanti')) premi(b.dataset.tasto);
+  });
   for (const x of ['pointerup', 'pointercancel', 'pointerleave']) $('tastiera').addEventListener(x, ferma);
 
   function premi(t) {
